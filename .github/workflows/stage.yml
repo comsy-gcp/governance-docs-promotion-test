@@ -1,0 +1,47 @@
+name: Stage npm test package
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stage-npm-test-package
+  cancel-in-progress: false
+
+jobs:
+  stage:
+    if: github.ref == 'refs/tags/v0.1.5'
+    runs-on: ubuntu-latest
+    environment: npm-stage-probe
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '24.21.0'
+          registry-url: https://registry.npmjs.org/
+          package-manager-cache: false
+      - name: Check registry and pack fixture
+        run: |
+          npm --version
+          status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 20 \
+            'https://registry.npmjs.org/@comsy-com2us%2fgovernance-docs-promotion-test')
+          if [[ "$status" != '404' ]]; then
+            echo "::error::Expected an unused package name (HTTP 404), got HTTP $status."
+            exit 1
+          fi
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
+          sha256sum "$RUNNER_TEMP/comsy-com2us-governance-docs-promotion-test-0.1.5.tgz"
+      - name: Submit first version to npm stage
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_STAGE_TOKEN }}
+        run: |
+          : "${NODE_AUTH_TOKEN:?Set the stage-only npm token in the deployment environment}"
+          npm stage publish "$RUNNER_TEMP/comsy-com2us-governance-docs-promotion-test-0.1.5.tgz" \
+            --provenance --access public --ignore-scripts --json

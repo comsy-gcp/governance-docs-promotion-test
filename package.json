@@ -1,0 +1,17 @@
+{
+  "name": "@comsy-com2us/governance-docs-promotion-test",
+  "version": "0.1.5",
+  "description": "Synthetic fixture for a staged npm publishing test.",
+  "license": "Apache-2.0",
+  "files": [
+    "index.js"
+  ],
+  "main": "index.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/comsy-gcp/governance-docs-promotion-test.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
